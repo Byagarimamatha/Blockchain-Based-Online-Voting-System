@@ -1,0 +1,338 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Admin Command</title>
+<link rel="stylesheet" href="style.css">
+
+<script src="https://cdn.jsdelivr.net/npm/ethers@6.6.2/dist/ethers.umd.min.js"></script>
+
+</head>
+<body>
+
+<div class="glass-card" style="width: 600px; max-height: 95vh; overflow-y:auto;">
+<h2 style="color: white;">ADMIN CONSOLE</h2>
+<div style="font-size: 0.7rem; color: #888; margin-bottom: 15px;">
+SECURE ELECTION MANAGEMENT SYSTEM
+</div>
+
+<div class="tab-container">
+<button class="tab-btn active" onclick="switchTab('results')">📊 Results</button>
+<button class="tab-btn" onclick="switchTab('create')">➕ Create</button>
+<button class="tab-btn" onclick="switchTab('reset')">🔑 Passwords</button>
+<button class="tab-btn" onclick="switchTab('users')">👥 Users</button>
+</div>
+
+<!-- RESULTS -->
+<div id="view-results" class="tab-content">
+<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:15px;">
+<label style="font-size:0.8rem;">Select Session:</label>
+<select id="session-select" onchange="loadStats()" style="width:60%;margin:0;"></select>
+</div>
+
+<button class="btn" onclick="closeSession()">Close Election</button>
+<div id="stats-container" style="text-align:left;max-height:300px;overflow-y:auto;"></div>
+</div>
+
+<!-- CREATE -->
+<div id="view-create" class="tab-content hidden">
+<h3>Launch New Election</h3>
+<input type="text" id="new-title" placeholder="Election Title">
+
+<div style="text-align:left;margin-top:10px;">
+<label style="font-size:0.7rem;">Candidates:</label>
+<input type="text" class="new-cand" placeholder="Name 1">
+<input type="text" class="new-cand" placeholder="Name 2">
+<input type="text" class="new-cand" placeholder="Name 3">
+<input type="text" class="new-cand" placeholder="Name 4">
+</div>
+
+<button class="btn" onclick="createSession()">🚀 LAUNCH SESSION</button>
+</div>
+
+<!-- RESET -->
+<div id="view-reset" class="tab-content hidden">
+<h3 style="color: var(--neon-pink);">Emergency Reset</h3>
+<input type="text" id="target-user" placeholder="Enter User ID">
+<button class="btn" style="background: var(--neon-pink);" onclick="resetUserPass()">RESET PASSWORD</button>
+</div>
+
+<!-- USERS MANAGEMENT -->
+<div id="view-users" class="tab-content hidden">
+
+<h3>👥 User Management</h3>
+
+<div style="margin-bottom:15px;">
+<input type="text" id="new-user-id" placeholder="User ID">
+<input type="text" id="new-user-pass" placeholder="Password">
+<input type="text" id="new-user-name" placeholder="Full Name">
+<button class="btn" onclick="createUser()">Add User</button>
+</div>
+
+<div style="max-height:250px;overflow-y:auto;">
+<table style="width:100%;font-size:0.8rem;">
+<thead>
+<tr>
+<th>ID</th>
+<th>Password</th>
+<th>Name</th>
+<th>Action</th>
+</tr>
+</thead>
+<tbody id="users-table"></tbody>
+</table>
+</div>
+
+</div>
+
+<button class="btn btn-secondary" onclick="logout()" style="margin-top:20px;">
+LOGOUT
+</button>
+
+</div>
+
+<script>
+
+if(sessionStorage.getItem('role')!=='admin')
+window.location.href='index.html';
+
+let sessions=[];
+
+/* CONTRACT SETTINGS */
+
+const contractAddress = "0x9EACE164eCB445cAd2B06cb98a8290b10ca71707";
+
+const contractABI = [
+{
+"inputs":[],
+"name":"getCandidates",
+"outputs":[
+{
+"components":[
+{"internalType":"string","name":"name","type":"string"},
+{"internalType":"uint256","name":"voteCount","type":"uint256"}
+],
+"internalType":"struct Voting.Candidate[]",
+"name":"",
+"type":"tuple[]"
+}
+],
+"stateMutability":"view",
+"type":"function"
+}
+];
+
+/* LOAD SESSIONS */
+
+async function loadSessions(){
+const res=await fetch("http://localhost:5000/sessions");
+sessions=await res.json();
+populateSessionDropdown();
+loadStats();
+}
+
+loadSessions();
+
+/* SWITCH TABS */
+
+function switchTab(tab){
+document.querySelectorAll('.tab-content')
+.forEach(el=>el.classList.add('hidden'));
+
+document.querySelectorAll('.tab-btn')
+.forEach(btn=>btn.classList.remove('active'));
+
+document.getElementById('view-'+tab).classList.remove('hidden');
+
+const btns=document.querySelectorAll('.tab-btn');
+btns.forEach(btn=>{
+if(btn.innerText.toLowerCase().includes(tab))
+btn.classList.add('active');
+});
+
+if(tab==="users") loadUsers();
+}
+
+/* SESSION DROPDOWN */
+
+function populateSessionDropdown(){
+const sel=document.getElementById("session-select");
+sel.innerHTML="";
+
+sessions.forEach(s=>{
+const opt=document.createElement("option");
+opt.value=s._id;
+opt.innerText=s.title + (s.status==="closed" ? " (Closed)" : "");
+sel.appendChild(opt);
+});
+}
+
+/* LOAD RESULTS FROM BLOCKCHAIN */
+
+async function loadStats(){
+
+if(!window.ethereum) return;
+
+const provider = new ethers.BrowserProvider(window.ethereum);
+const contract = new ethers.Contract(contractAddress,contractABI,provider);
+
+const candidates = await contract.getCandidates();
+
+const container=document.getElementById("stats-container");
+container.innerHTML="";
+
+let total=0;
+
+candidates.forEach(c=>{
+total += Number(c.voteCount);
+});
+
+candidates.forEach(c=>{
+
+const votes = Number(c.voteCount);
+const pct = total===0?0:(votes/total)*100;
+
+container.innerHTML+=`
+<div style="margin-bottom:10px;">
+<div style="display:flex;justify-content:space-between;font-size:0.9rem;">
+<span>${c.name}</span>
+<span>${votes} votes</span>
+</div>
+
+<div class="result-bar-bg">
+<div class="result-fill" style="width:${pct}%"></div>
+</div>
+</div>
+`;
+
+});
+
+}
+
+/* AUTO REFRESH RESULTS */
+
+setInterval(()=>{
+loadStats();
+},5000);
+
+/* CLOSE SESSION */
+
+async function closeSession(){
+
+const sid=document.getElementById("session-select").value;
+
+await fetch("http://localhost:5000/close-session",{
+method:"POST",
+headers:{ "Content-Type":"application/json" },
+body:JSON.stringify({ sessionId:sid })
+});
+
+alert("Election Closed");
+location.reload();
+}
+
+/* CREATE SESSION */
+
+async function createSession(){
+
+const title=document.getElementById("new-title").value;
+const inputs=document.querySelectorAll(".new-cand");
+
+let cands=[];
+
+inputs.forEach(i=>{
+if(i.value.trim()!=="")
+cands.push({name:i.value,votes:0});
+});
+
+if(!title||cands.length<2){
+alert("Enter title + at least 2 candidates");
+return;
+}
+
+await fetch("http://localhost:5000/create-session",{
+method:"POST",
+headers:{ "Content-Type":"application/json" },
+body:JSON.stringify({ title,candidates:cands })
+});
+
+alert("Session Created ✅");
+location.reload();
+}
+
+/* PASSWORD RESET */
+
+async function resetUserPass(){
+
+const id=document.getElementById("target-user").value;
+
+const res=await fetch("http://localhost:5000/reset-password",{
+method:"POST",
+headers:{ "Content-Type":"application/json" },
+body:JSON.stringify({ userId:id })
+});
+
+const data=await res.json();
+alert(data.msg);
+}
+
+/* USERS */
+
+async function loadUsers(){
+const res=await fetch("http://localhost:5000/get-users");
+const users=await res.json();
+
+const table=document.getElementById("users-table");
+table.innerHTML="";
+
+users.forEach(u=>{
+table.innerHTML+=`
+<tr>
+<td>${u.id}</td>
+<td>${u.password}</td>
+<td>${u.name}</td>
+<td><button onclick="deleteUser('${u.id}')">❌</button></td>
+</tr>
+`;
+});
+}
+
+async function createUser(){
+
+const id=document.getElementById("new-user-id").value;
+const password=document.getElementById("new-user-pass").value;
+const name=document.getElementById("new-user-name").value;
+
+if(!id||!password||!name){
+alert("Fill all fields");
+return;
+}
+
+await fetch("http://localhost:5000/create-user",{
+method:"POST",
+headers:{ "Content-Type":"application/json" },
+body:JSON.stringify({ id,password,name })
+});
+
+alert("User Created ✅");
+loadUsers();
+}
+
+async function deleteUser(id){
+await fetch("http://localhost:5000/delete-user",{
+method:"POST",
+headers:{ "Content-Type":"application/json" },
+body:JSON.stringify({ id })
+});
+loadUsers();
+}
+
+function logout(){
+sessionStorage.clear();
+window.location.href='index.html';
+}
+
+</script>
+</body>
+</html>

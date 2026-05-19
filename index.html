@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Vote Login</title>
+    <link rel="stylesheet" href="style.css">
+    <script src="data.js"></script>
+</head>
+<body>
+
+    <div class="glass-card">
+        <h1>Secure Vote</h1>
+        
+        <div style="display: flex; gap: 5px; margin-bottom: 15px;">
+            <button class="btn btn-secondary" onclick="toggleRole('candidate')" style="margin:0; padding: 5px;">Voter</button>
+            <button class="btn btn-secondary" onclick="toggleRole('admin')" style="margin:0; padding: 5px;">Admin</button>
+        </div>
+
+        <h3 id="role-text" style="color:var(--neon-blue); font-size: 1rem; margin-bottom:10px;">Voter Access</h3>
+
+        <input type="text" id="username" placeholder="User ID">
+        <input type="password" id="password" placeholder="Password">
+        
+        <div id="otp-container" class="hidden">
+            <input type="text" id="otp-input" placeholder="Enter OTP">
+            <button class="btn" onclick="verifyOTP()">Login</button>
+        </div>
+
+        <button id="get-otp-btn" class="btn" onclick="generateOTP()">Get OTP</button>
+
+        <p id="msg" style="font-size: 0.7rem; margin-top: 10px; color: rgba(255,255,255,0.5);">
+            Forgot Password? Contact Admin.
+        </p>
+    </div>
+
+    <div id="otp-toast" class="otp-toast">
+        <span style="font-size:0.8rem; display:block; color:white;">SAMPLE BACKEND OTP</span>
+        <span id="otp-code" style="font-size:1.5rem; letter-spacing: 3px;"></span>
+    </div>
+
+    <script>
+        let role = 'candidate';
+        let generated = null;
+
+        function toggleRole(r) {
+            role = r;
+            document.getElementById('role-text').innerText = r === 'admin' ? "Admin Console" : "Voter Access";
+            document.getElementById('otp-container').classList.add('hidden');
+            document.getElementById('get-otp-btn').classList.remove('hidden');
+        }
+
+        function generateOTP() {
+            const user = document.getElementById('username').value;
+            const pass = document.getElementById('password').value;
+
+            fetch("http://localhost:5000/login", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({
+                    id: user,
+                    password: pass,
+                    role: role
+                })
+            })
+            .then(res => res.json())
+            .then(data => {
+
+                if(data.status){
+
+                    document.getElementById('get-otp-btn').classList.add('hidden');
+                    document.getElementById('otp-container').classList.remove('hidden');
+
+                    generated = Math.floor(1000 + Math.random() * 9000);
+                    document.getElementById('otp-code').innerText = generated;
+                    
+                    const toast = document.getElementById('otp-toast');
+                    toast.classList.add('otp-visible');
+                    setTimeout(() => toast.classList.remove('otp-visible'), 5000);
+
+                } else {
+                    alert("❌ Invalid Credentials");
+                }
+
+            })
+            .catch(()=> alert("Server error — backend not running"));
+        }
+
+        function verifyOTP() {
+            const input = document.getElementById('otp-input').value;
+            if (input == generated) {
+                sessionStorage.setItem('user', document.getElementById('username').value);
+                sessionStorage.setItem('role', role);
+                window.location.href = role === 'admin' ? 'admin.html' : 'face.html';
+            } else {
+                alert("Incorrect OTP");
+            }
+        }
+    </script>
+</body>
+</html>

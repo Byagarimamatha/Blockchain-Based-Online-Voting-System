@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Face Auth</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+    <div class="glass-card">
+        <h2>Identity Check</h2>
+        <p style="font-size: 0.8rem; margin-bottom: 10px;">Face camera to verify</p>
+
+        <video id="video" autoplay muted></video>
+        <canvas id="canvas" class="hidden"></canvas>
+
+        <button class="btn" onclick="capture()" id="cap-btn">Capture Face</button>
+        <button class="btn hidden" onclick="proceed()" id="proc-btn">Proceed to Vote</button>
+    </div>
+
+    <script>
+        // Check Auth
+        if(!sessionStorage.getItem('user')) window.location.href = 'index.html';
+
+        const video = document.getElementById('video');
+        
+        // Start Camera
+        navigator.mediaDevices.getUserMedia({ video: true })
+            .then(stream => video.srcObject = stream)
+            .catch(err => alert("Camera permission required!"));
+
+        function capture() {
+            const canvas = document.getElementById('canvas');
+            canvas.width = video.videoWidth;
+            canvas.height = video.videoHeight;
+            canvas.getContext('2d').drawImage(video, 0, 0);
+            
+            // Store fake face data
+            sessionStorage.setItem('faceData', 'captured');
+            
+            // UI Toggle
+            video.classList.add('hidden');
+            canvas.classList.remove('hidden');
+            document.getElementById('cap-btn').classList.add('hidden');
+            document.getElementById('proc-btn').classList.remove('hidden');
+        }
+
+        function proceed() {
+            window.location.href = 'vote.html';
+        }
+    </script>
+</body>
+</html>

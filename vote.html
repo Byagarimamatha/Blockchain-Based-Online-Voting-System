@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Cast Your Vote</title>
+    <link rel="stylesheet" href="style.css">
+
+    <!-- Ethers Library -->
+    <script src="https://cdn.jsdelivr.net/npm/ethers@6.6.2/dist/ethers.umd.min.js"></script>
+</head>
+<body>
+
+    <div class="glass-card">
+        <h2 style="margin-bottom: 5px;">SELECT ELECTION</h2>
+        <div style="font-size:0.7rem; color: var(--neon-blue); margin-bottom:15px;">
+            CHOOSE AN ACTIVE SESSION BELOW
+        </div>
+
+        <select id="session-selector" onchange="renderBallot()"></select>
+
+        <hr style="border: 0; border-top: 1px solid rgba(255,255,255,0.1); margin: 15px 0;">
+
+        <div id="ballot-area">
+            <h3 id="session-title" style="text-align: left; font-size: 1.2rem;">Loading...</h3>
+            <div id="candidates-list" style="margin-top: 15px; text-align: left;"></div>
+            <button class="btn" onclick="castVote()">CONFIRM VOTE</button>
+        </div>
+
+        <div id="no-votes-msg" class="hidden" style="padding: 20px;">
+            <h1 style="color:var(--neon-blue); font-size: 3rem;">✅</h1>
+            <h3>ALL VOTES CAST!</h3>
+            <p style="font-size: 0.8rem; opacity: 0.7; margin-top: 10px;">
+                You have participated in all active elections.
+            </p>
+        </div>
+
+        <button class="btn btn-secondary" onclick="logout()">LOGOUT</button>
+    </div>
+
+<script>
+
+const currentUser = sessionStorage.getItem('user');
+if (!currentUser) window.location.href = 'index.html';
+
+let sessions = [];
+const selector = document.getElementById('session-selector');
+
+const contractAddress = "0x9EACE164eCB445cAd2B06cb98a8290b10ca71707";
+
+/* ✅ UPDATED ABI */
+const contractABI = [
+  {
+    "inputs": [{"internalType":"uint256","name":"candidateIndex","type":"uint256"}],
+    "name":"vote",
+    "outputs":[],
+    "stateMutability":"nonpayable",
+    "type":"function"
+  }
+];
+
+// LOAD SESSIONS
+async function loadSessions(){
+    const res = await fetch("http://localhost:5000/sessions");
+    sessions = await res.json();
+    populateDropdown();
+}
+loadSessions();
+
+// DROPDOWN
+function populateDropdown(){
+
+    selector.innerHTML="";
+    if(sessions.length===0){
+        document.getElementById('ballot-area').classList.add('hidden');
+        document.getElementById('no-votes-msg').classList.remove('hidden');
+        return;
+    }
+
+    sessions.forEach((session,i)=>{
+        const option=document.createElement("option");
+        option.value=session._id;
+        option.text=`🗳️ ${session.title}`;
+        selector.appendChild(option);
+    });
+
+    renderBallot();
+}
+
+// RENDER BALLOT
+function renderBallot(){
+
+    const sessionId = selector.value;
+    const session = sessions.find(s=>s._id===sessionId);
+
+    document.getElementById('session-title').innerText=session.title;
+
+    const container=document.getElementById('candidates-list');
+    container.innerHTML="";
+
+    session.candidates.forEach((c,i)=>{
+        container.innerHTML+=`
+        <div class="candidate-row" onclick="selectRadio(${i})">
+            <label>${c.name}</label>
+            <input type="radio" name="vote" value="${i}" id="rad-${i}">
+        </div>
+        `;
+    });
+}
+
+// RADIO SELECT
+function selectRadio(i){
+    document.getElementById(`rad-${i}`).checked=true;
+}
+
+// CAST VOTE
+async function castVote(){
+
+    const selected=document.querySelector('input[name="vote"]:checked');
+    if(!selected){
+        alert("⚠️ Please select a candidate first!");
+        return;
+    }
+
+    const candidateIndex = selected.value;
+
+    const userId = sessionStorage.getItem("user"); // ✅ important
+    const sessionId = selector.value; // ✅ important
+
+    if(typeof window.ethereum === 'undefined'){
+        alert("MetaMask is not installed!");
+        return;
+    }
+
+    try{
+
+        await window.ethereum.request({ method: 'eth_requestAccounts' });
+
+        const provider = new ethers.BrowserProvider(window.ethereum);
+        const signer = await provider.getSigner();
+
+        const contract = new ethers.Contract(
+            contractAddress,
+            contractABI,
+            signer
+        );
+
+        // ✅ UPDATED CALL
+        const tx = await contract.vote(candidateIndex);
+await tx.wait();
+
+        alert("✅ Vote Submitted Successfully on Blockchain!");
+        document.querySelector(".btn").disabled = true;
+
+    } catch(error){
+
+        console.log("Full Error:", error);
+
+        const msg = error.shortMessage || error.reason || error.message || "";
+
+        if(msg.toLowerCase().includes("already voted")){
+            alert("⚠️ You have already voted!");
+        } else {
+            alert("❌ Transaction failed!");
+        }
+    }
+}
+
+// LOGOUT
+function logout(){
+    sessionStorage.clear();
+    window.location.href='index.html';
+}
+
+</script>
+</body>
+</html>

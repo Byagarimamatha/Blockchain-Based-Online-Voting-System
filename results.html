@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Election Results</title>
+<link rel="stylesheet" href="style.css">
+
+<!-- ✅ Add Ethers -->
+<script src="https://cdn.jsdelivr.net/npm/ethers@6.6.2/dist/ethers.umd.min.js"></script>
+</head>
+<body>
+
+<div class="glass-card">
+
+<h2>LIVE RESULTS</h2>
+<div style="font-size:0.7rem;color:var(--neon-blue);margin-bottom:15px;">
+REAL‑TIME VOTE COUNT (Blockchain)
+</div>
+
+<div id="results-container">
+Loading results...
+</div>
+
+<button class="btn btn-secondary" onclick="logout()">LOGOUT</button>
+
+</div>
+
+<script>
+
+const role = sessionStorage.getItem("role");
+if(role !== "admin") window.location.href="index.html";
+
+
+// ✅ USE YOUR NEW CONTRACT ADDRESS
+const contractAddress = "0x9EACE164eCB445cAd2B06cb98a8290b10ca71707";
+
+const contractABI = [
+  {
+    "inputs":[{"internalType":"uint256","name":"","type":"uint256"}],
+    "name":"candidates",
+    "outputs":[
+        {"internalType":"string","name":"name","type":"string"},
+        {"internalType":"uint256","name":"voteCount","type":"uint256"}
+    ],
+    "stateMutability":"view",
+    "type":"function"
+  }
+];
+
+async function loadResults(){
+
+    if(typeof window.ethereum === 'undefined'){
+        document.getElementById("results-container").innerHTML="MetaMask not detected";
+        return;
+    }
+
+    const provider = new ethers.BrowserProvider(window.ethereum);
+    const contract = new ethers.Contract(
+        contractAddress,
+        contractABI,
+        provider
+    );
+
+    const container = document.getElementById("results-container");
+    container.innerHTML = "";
+
+    try{
+
+        let index = 0;
+
+        while(true){
+
+            try{
+                const candidate = await contract.candidates(index);
+
+                container.innerHTML += `
+                <div style="margin:10px 0;padding:10px;border:1px solid rgba(255,255,255,0.1);border-radius:8px;">
+                ${candidate.name} — <b>${candidate.voteCount}</b> votes
+                </div>
+                `;
+
+                index++;
+
+            }catch(err){
+                break; // stop when no more candidates
+            }
+        }
+
+    }catch(error){
+        console.error(error);
+        container.innerHTML="Error loading blockchain results";
+    }
+}
+
+loadResults();
+
+// auto refresh every 5 seconds
+setInterval(loadResults,5000);
+
+function logout(){
+    sessionStorage.clear();
+    window.location.href="index.html";
+}
+
+</script>
+</body>
+</html>

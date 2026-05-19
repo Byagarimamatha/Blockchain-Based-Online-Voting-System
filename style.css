@@ -1,0 +1,200 @@
+/* style.css */
+@import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700&family=Poppins:wght@300;400;600&display=swap');
+
+:root {
+    --neon-blue: #08d9d6;
+    --neon-pink: #ff2e63;
+    --dark-bg: #252a34;
+    --glass: rgba(255, 255, 255, 0.05);
+    --glass-border: rgba(255, 255, 255, 0.1);
+}
+
+* { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Poppins', sans-serif; }
+
+body {
+    background-color: #1a1a2e;
+    background-image: radial-gradient(circle at 50% 50%, #252a34 0%, #1a1a2e 100%);
+    color: white;
+    height: 100vh; /* Force no scroll */
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    overflow: hidden; /* Lock scroll */
+}
+
+h1, h2 { font-family: 'Orbitron', sans-serif; letter-spacing: 1px; margin-bottom: 10px; font-size: 1.5rem; }
+
+/* Compact Glass Card */
+.glass-card {
+    background: var(--glass);
+    backdrop-filter: blur(10px);
+    border: 1px solid var(--glass-border);
+    border-radius: 15px;
+    padding: 25px; /* Reduced padding */
+    box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.37);
+    width: 380px; /* Fixed width */
+    text-align: center;
+    position: relative;
+    max-height: 90vh;
+    overflow-y: auto; /* Scroll only inside card if absolutely needed */
+}
+
+/* Inputs & Buttons */
+input, select {
+    width: 100%;
+    padding: 10px;
+    margin: 8px 0;
+    background: rgba(0,0,0,0.3);
+    border: 1px solid var(--neon-blue);
+    border-radius: 8px;
+    color: white;
+    font-size: 14px;
+    text-align: center;
+    outline: none;
+}
+
+.btn {
+    width: 100%;
+    padding: 10px;
+    margin-top: 15px;
+    border: none;
+    border-radius: 8px;
+    font-size: 14px;
+    font-weight: bold;
+    cursor: pointer;
+    background: linear-gradient(90deg, var(--neon-blue), var(--neon-pink));
+    color: white;
+    transition: 0.2s;
+}
+.btn:hover { transform: scale(1.02); box-shadow: 0 0 10px var(--neon-pink); }
+.btn-secondary { background: transparent; border: 1px solid var(--neon-blue); color: var(--neon-blue); }
+
+/* OTP Toast (Bottom Right) */
+.otp-toast {
+    position: fixed;
+    bottom: 20px;
+    right: -300px; /* Hidden initially */
+    background: rgba(0, 0, 0, 0.9);
+    border-left: 5px solid var(--neon-pink);
+    padding: 15px 25px;
+    border-radius: 5px;
+    color: var(--neon-blue);
+    font-family: 'Orbitron', monospace;
+    transition: right 0.5s ease-in-out;
+    z-index: 1000;
+}
+.otp-visible { right: 20px; }
+
+/* Small Icons/Candidates */
+.candidate-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 8px;
+    background: rgba(255,255,255,0.05);
+    margin: 5px 0;
+    border-radius: 5px;
+    border: 1px solid transparent;
+    transition: 0.3s;
+}
+.candidate-row:hover { border-color: var(--neon-blue); }
+.candidate-row label { font-size: 0.9rem; flex-grow: 1; text-align: left; margin-left: 10px; cursor: pointer;}
+input[type="radio"] { width: 15px; margin: 0; cursor: pointer;}
+
+/* Camera */
+#video, #canvas { width: 100%; border-radius: 10px; border: 1px solid var(--neon-blue); margin-bottom: 10px; }
+.hidden { display: none; }
+
+/* style.css - Add/Replace these specific parts */
+
+/* ... (Keep existing body/root styles) ... */
+
+/* Admin Tabs */
+.tab-container {
+    display: flex;
+    justify-content: center;
+    gap: 10px;
+    margin-bottom: 20px;
+    border-bottom: 1px solid rgba(255,255,255,0.1);
+    padding-bottom: 10px;
+}
+
+.tab-btn {
+    background: transparent;
+    border: none;
+    color: rgba(255,255,255,0.5);
+    font-size: 0.9rem;
+    cursor: pointer;
+    padding: 8px 15px;
+    border-radius: 20px;
+    transition: 0.3s;
+}
+
+.tab-btn:hover { color: white; }
+
+.tab-btn.active {
+    background: rgba(8, 217, 214, 0.2); /* Neon Blue Tint */
+    color: var(--neon-blue);
+    box-shadow: 0 0 10px rgba(8, 217, 214, 0.2);
+    font-weight: bold;
+}
+
+/* Password Reset Box */
+.reset-box {
+    border: 1px dashed var(--neon-pink);
+    padding: 15px;
+    border-radius: 10px;
+    margin-top: 10px;
+}
+
+/* Results Bars */
+.result-bar-bg {
+    background: rgba(255,255,255,0.1);
+    border-radius: 5px;
+    height: 25px;
+    width: 100%;
+    margin-top: 5px;
+    overflow: hidden;
+    position: relative;
+}
+.result-fill {
+    height: 100%;
+    background: linear-gradient(90deg, var(--neon-blue), #0072ff);
+    width: 0%; /* JS will animate this */
+    transition: width 1s ease-in-out;
+}
+.vote-count {
+    position: absolute;
+    right: 10px;
+    top: 2px;
+    font-size: 0.8rem;
+    color: white;
+    font-weight: bold;
+}
+/* Add to style.css */
+
+/* Neon Dropdown */
+#session-selector {
+    width: 100%;
+    padding: 12px;
+    margin-bottom: 20px;
+    background: rgba(0, 0, 0, 0.4);
+    border: 1px solid var(--neon-blue);
+    border-radius: 10px;
+    color: white;
+    font-family: 'Poppins', sans-serif;
+    font-size: 1rem;
+    outline: none;
+    cursor: pointer;
+}
+
+#session-selector:focus {
+    box-shadow: 0 0 15px rgba(8, 217, 214, 0.3);
+}
+
+/* Style for the Disabled Options (Voted ones) */
+option:disabled {
+    color: rgba(255, 255, 255, 0.3);
+    background-color: #1a1a2e;
+    font-style: italic;
+}
