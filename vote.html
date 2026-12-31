@@ -61,7 +61,7 @@ const contractABI = [
 
 // LOAD SESSIONS
 async function loadSessions(){
-    const res = await fetch("http://localhost:5000/sessions");
+    const res = await fetch("/sessions");
     sessions = await res.json();
     populateDropdown();
 }

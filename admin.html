@@ -126,7 +126,7 @@ const contractABI = [
 /* LOAD SESSIONS */
 
 async function loadSessions(){
-const res=await fetch("http://localhost:5000/sessions");
+const res=await fetch("/sessions");
 sessions=await res.json();
 populateSessionDropdown();
 loadStats();
@@ -222,7 +222,7 @@ async function closeSession(){
 
 const sid=document.getElementById("session-select").value;
 
-await fetch("http://localhost:5000/close-session",{
+await fetch("/close-session",{
 method:"POST",
 headers:{ "Content-Type":"application/json" },
 body:JSON.stringify({ sessionId:sid })
@@ -251,7 +251,7 @@ alert("Enter title + at least 2 candidates");
 return;
 }
 
-await fetch("http://localhost:5000/create-session",{
+await fetch("/create-session",{
 method:"POST",
 headers:{ "Content-Type":"application/json" },
 body:JSON.stringify({ title,candidates:cands })
@@ -267,7 +267,7 @@ async function resetUserPass(){
 
 const id=document.getElementById("target-user").value;
 
-const res=await fetch("http://localhost:5000/reset-password",{
+const res=await fetch("/reset-password",{
 method:"POST",
 headers:{ "Content-Type":"application/json" },
 body:JSON.stringify({ userId:id })
@@ -280,7 +280,7 @@ alert(data.msg);
 /* USERS */
 
 async function loadUsers(){
-const res=await fetch("http://localhost:5000/get-users");
+const res=await fetch("/get-users");
 const users=await res.json();
 
 const table=document.getElementById("users-table");
@@ -309,7 +309,7 @@ alert("Fill all fields");
 return;
 }
 
-await fetch("http://localhost:5000/create-user",{
+await fetch("/create-user",{
 method:"POST",
 headers:{ "Content-Type":"application/json" },
 body:JSON.stringify({ id,password,name })
@@ -320,7 +320,7 @@ loadUsers();
 }
 
 async function deleteUser(id){
-await fetch("http://localhost:5000/delete-user",{
+await fetch("/delete-user",{
 method:"POST",
 headers:{ "Content-Type":"application/json" },
 body:JSON.stringify({ id })
