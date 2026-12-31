@@ -1,15 +1,22 @@
 const express = require("express");
 const mongoose = require("mongoose");
 const cors = require("cors");
+const path = require("path");
 
 const app = express();
+const PORT = process.env.PORT || 5000;
+const MONGODB_URI = process.env.MONGODB_URI || "mongodb://127.0.0.1:27017/voting_system";
 
 app.use(cors());
 app.use(express.json());
+app.use(express.static(__dirname));
 
-mongoose.connect("mongodb://127.0.0.1:27017/voting_system")
-.then(() => console.log("MongoDB Connected ✅"))
-.catch(err => console.log(err));
+mongoose.connect(MONGODB_URI)
+.then(async () => {
+    console.log("MongoDB Connected ✅");
+    await seedDefaults();
+})
+.catch(err => console.error("MongoDB connection error:", err.message));
 
 // ================= SCHEMAS =================
 
@@ -46,11 +53,45 @@ const voteSchema = new mongoose.Schema({
 });
 const Vote = mongoose.model("Vote", voteSchema);
 
+async function seedDefaults() {
+    try {
+        if (await Admin.countDocuments() === 0) {
+            await Admin.create({ id: "admin", password: "admin", name: "Chief Election Officer" });
+        }
+        if (await User.countDocuments() === 0) {
+            await User.insertMany([
+                { id: "user1", password: "123", name: "Raju", hasVoted: [] },
+                { id: "user2", password: "123", name: "Farhan", hasVoted: [] },
+                { id: "user3", password: "123", name: "Rancho", hasVoted: [] }
+            ]);
+        }
+        if (await Session.countDocuments() === 0) {
+            await Session.create({
+                title: "General Championship 2026",
+                status: "active",
+                candidates: [
+                    { name: "Iron Man", votes: 0 },
+                    { name: "Captain America", votes: 0 },
+                    { name: "Thor", votes: 0 },
+                    { name: "Hulk", votes: 0 },
+                    { name: "Black Widow", votes: 0 }
+                ]
+            });
+        }
+    } catch (err) {
+        console.error("Seed error:", err.message);
+    }
+}
+
 // ================= ROUTES =================
 
-// TEST
+// HEALTH CHECK
+app.get("/health", (req, res) => {
+    res.json({ ok: true, dbConnected: mongoose.connection.readyState === 1 });
+});
+
 app.get("/", (req, res) => {
-    res.send("Backend Server Running ✅");
+    res.sendFile(path.join(__dirname, "index.html"));
 });
 
 // ================= USER MANAGEMENT =================
@@ -199,6 +240,11 @@ app.post("/vote", async (req, res) => {
 
 // ================= SERVER =================
 
-app.listen(5000, () => {
-    console.log("Server running on port 5000 🚀");
+app.use((err, req, res, next) => {
+    console.error("Unhandled error:", err.message);
+    res.status(500).json({ status: false, msg: "Server error" });
+});
+
+app.listen(PORT, () => {
+    console.log(`Server running on port ${PORT} 🚀`);
 });
